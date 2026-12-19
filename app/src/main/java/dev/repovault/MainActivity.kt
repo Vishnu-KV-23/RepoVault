@@ -103,7 +103,18 @@ private fun Vault(vm: VaultModel) {
             composable("browse/{root}/{path}") { entry ->
                 val root = File(entry.arguments!!.getString("root")!!)
                 Browser(root, File(entry.arguments!!.getString("path")!!), p.hidden, { nav.popBackStack() }) {
-                    vm.message(it.name)
+                    nav.navigate(route("read", root, it))
+                }
+            }
+            composable("read/{root}/{path}?anchor={anchor}", arguments = listOf(
+                androidx.navigation.navArgument("anchor") { type = androidx.navigation.NavType.StringType; nullable = true; defaultValue = null }
+            )) { entry ->
+                val args = entry.arguments!!
+                val root = File(args.getString("root")!!)
+                Viewer(root, File(args.getString("path")!!), args.getString("anchor"), p.wrap,
+                    { nav.popBackStack() }) { link, directory ->
+                    val dest = route(if (directory) "browse" else "read", root, link.file)
+                    nav.navigate(dest + (link.anchor?.takeUnless { directory }?.let { "?anchor=" + Uri.encode(it) } ?: ""))
                 }
             }
             composable("settings") { PreferencesPage(vm, p, storage, grant) { nav.popBackStack() } }

@@ -39,5 +39,13 @@ dependencies {
     implementation(libs.coroutines)
     implementation(libs.jgit)
     implementation(libs.nop)
+    implementation(libs.coil)
+    implementation(libs.gif)
+    implementation(libs.svg)
+    implementation(libs.network)
+    implementation(libs.markdown)
+    implementation(libs.images)
+    implementation(libs.code)
+    implementation(libs.highlights)
     testImplementation(libs.junit)
 }

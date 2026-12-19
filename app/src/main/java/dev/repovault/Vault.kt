@@ -23,7 +23,8 @@ import kotlinx.coroutines.flow.*
 
 private val Context.preferences by preferencesDataStore("vault")
 
-class VaultApp : Application() {
+class VaultApp : Application(), coil3.SingletonImageLoader.Factory {
+    override fun newImageLoader(context: Context) = imageLoader(context)
     lateinit var container: AppContainer
     override fun onCreate() {
         super.onCreate()
