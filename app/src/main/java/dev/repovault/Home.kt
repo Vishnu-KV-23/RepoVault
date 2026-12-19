@@ -32,7 +32,7 @@ fun Notice(title: String, detail: String) {
 }
 
 @Composable
-fun Home(vm: VaultModel, storage: Storage, grant: () -> Unit, settings: () -> Unit) {
+fun Home(vm: VaultModel, storage: Storage, grant: () -> Unit, open: (File) -> Unit, settings: () -> Unit) {
     val library by vm.repos.library.collectAsStateWithLifecycle()
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     Page("RepoVault", actions = {
@@ -43,7 +43,7 @@ fun Home(vm: VaultModel, storage: Storage, grant: () -> Unit, settings: () -> Un
                 icon = { Icon(Icons.Rounded.Add, null) }, text = { Text("Clone") })
     }) {
         Limited(storage, grant)
-        CloneControls(vm, storage) { vm.message("Opened ${it.name}") }
+        CloneControls(vm, storage, open)
         PullToRefreshBox(library.busy, vm.repos::refresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -59,7 +59,7 @@ fun Home(vm: VaultModel, storage: Storage, grant: () -> Unit, settings: () -> Un
                 items(library.items, key = { it.dir.path }) { repo ->
                     Card(Modifier.fillMaxWidth().combinedClickable(
                         onLongClickLabel = "Delete repository", onLongClick = { deleting = repo.dir.path },
-                        onClick = { vm.message(repo.dir.path) })) {
+                        onClick = { open(repo.dir) })) {
                         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Folder, null, tint = MaterialTheme.colorScheme.primary)

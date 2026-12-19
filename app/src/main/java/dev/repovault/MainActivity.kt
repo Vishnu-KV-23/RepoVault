@@ -98,7 +98,13 @@ private fun Vault(vm: VaultModel) {
             }
         } else NavHost(nav, "home") {
             composable("home") {
-                Home(vm, storage, grant) { nav.navigate("settings") }
+                Home(vm, storage, grant, { nav.navigate(route("browse", it, it)) }) { nav.navigate("settings") }
+            }
+            composable("browse/{root}/{path}") { entry ->
+                val root = File(entry.arguments!!.getString("root")!!)
+                Browser(root, File(entry.arguments!!.getString("path")!!), p.hidden, { nav.popBackStack() }) {
+                    vm.message(it.name)
+                }
             }
             composable("settings") { PreferencesPage(vm, p, storage, grant) { nav.popBackStack() } }
         }
@@ -169,3 +175,5 @@ private fun PreferencesPage(vm: VaultModel, p: Settings, storage: Storage, grant
         }
     }
 }
+
+fun route(screen: String, root: File, file: File) = "$screen/${Uri.encode(root.path)}/${Uri.encode(file.path)}"
