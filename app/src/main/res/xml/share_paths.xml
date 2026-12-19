@@ -1,0 +1,5 @@
+<paths>
+    <external-path name="shared" path="."/>
+    <external-files-path name="external_private" path="."/>
+    <files-path name="private" path="."/>
+</paths>

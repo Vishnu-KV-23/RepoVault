@@ -95,7 +95,7 @@ fun Browser(root: File, initial: File, hidden: Boolean, leave: () -> Unit, open:
                                 if (!entry.directory) Text(Formatter.formatShortFileSize(LocalContext.current, entry.size),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            if (entry.directory) Icon(Icons.Rounded.ChevronRight, null)
+                            if (entry.directory) Icon(Icons.Rounded.ChevronRight, null) else FileMenu(root, file)
                         }
                     }
                 }

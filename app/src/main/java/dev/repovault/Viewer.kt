@@ -88,6 +88,7 @@ fun Viewer(root: File, file: File, anchor: String?, defaultWrap: Boolean, back: 
     val reader = viewModel { ReaderModel(root, file) }
     val state by reader.state.collectAsStateWithLifecycle()
     val doc = state.doc
+    val share = shareAction(root, file)
     var raw by rememberSaveable { mutableStateOf(false) }
     var wrap by rememberSaveable { mutableStateOf(defaultWrap) }
     Scaffold(topBar = {
@@ -98,6 +99,7 @@ fun Viewer(root: File, file: File, anchor: String?, defaultWrap: Boolean, back: 
                 if (doc?.kind == FileKind.Text || raw) IconToggleButton(wrap, { wrap = it }) {
                     Icon(Icons.AutoMirrored.Rounded.WrapText, "Word wrap")
                 }
+                IconButton(share, enabled = doc != null) { Icon(Icons.Rounded.Share, "Share file") }
             })
     }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -119,6 +121,7 @@ fun Viewer(root: File, file: File, anchor: String?, defaultWrap: Boolean, back: 
                         Text(doc.file.name)
                         Text(doc.type)
                         Text(Formatter.formatFileSize(LocalContext.current, doc.length))
+                        Button(share) { Text("Share") }
                     }
                 }
             }
