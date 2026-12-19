@@ -112,6 +112,7 @@ class VaultModel(val deps: AppContainer) : ViewModel() {
         Storage(shared, base, if (shared) File(prefs.folder) else base)
     }.flowOn(Dispatchers.IO).stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val repos = Repositories(deps, viewModelScope, storage)
     fun checkAccess() { access.value = Environment.isExternalStorageManager() }
     fun message(value: String) { deps.notices.tryEmit(value) }
 }

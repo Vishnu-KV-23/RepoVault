@@ -98,9 +98,7 @@ private fun Vault(vm: VaultModel) {
             }
         } else NavHost(nav, "home") {
             composable("home") {
-                Page("RepoVault", actions = {
-                    IconButton({ nav.navigate("settings") }) { Icon(Icons.Rounded.Settings, "Settings") }
-                }) { Limited(storage, grant) }
+                Home(vm, storage, grant) { nav.navigate("settings") }
             }
             composable("settings") { PreferencesPage(vm, p, storage, grant) { nav.popBackStack() } }
         }
