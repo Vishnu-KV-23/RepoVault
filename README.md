@@ -28,7 +28,43 @@ $sdkmanager = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
 .\gradlew.bat assembleDebug lint test
 ```
 
-On macOS or Linux, set JAVA_HOME and ANDROID_HOME, install the same SDK packages and run `./gradlew assembleDebug lint test`. The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. Enable USB debugging and authorize the workstation on the phone for ADB installation. Use `assembleRelease` to produce an unsigned, minimized APK that needs your release signing key before distribution.
+On macOS or Linux, set JAVA_HOME and ANDROID_HOME, install the same SDK packages and run `./gradlew assembleDebug lint test`. The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. Enable USB debugging and authorize the workstation on the phone for ADB installation.
+
+### Signed releases and updates
+
+On the configured Windows account, keep `dev.repovault` as the application ID and increase `versionCode` in `app/build.gradle.kts` for each update. Set `versionName` to the display version. Run these commands from the project root with the JDK and SDK set as above.
+
+```powershell
+.\gradlew.bat assembleRelease --no-configuration-cache
+& "$env:ANDROID_HOME\build-tools\37.0.0\apksigner.bat" verify --verbose --print-certs .\app\build\outputs\apk\release\app-release.apk
+```
+
+Install `app/build/outputs/apk/release/app-release.apk` on Android 11 or newer. Verify the signer certificate SHA-256 is `66639898fd23df0fffc17028065fbb6116b333f75dbe7a08856b8561c4f7d26c`. A debug installation uses a different certificate. Save any app-only clones before uninstalling it. Uninstalling clears app storage, settings and saved credentials. Install subsequent signed releases over the existing release.
+
+Gradle reads the PKCS12 key and Windows DPAPI-protected password from `%LOCALAPPDATA%\RepoVault\Signing`. It checks the certificate before signing. Without the directory, a checkout produces an unsigned release. An incomplete directory or unexpected certificate stops configuration.
+
+#### Back up the signing key
+
+The Windows password file depends on this account and computer. Before replacing either, export a portable encrypted copy to a private offline drive. Replace `E:` with its drive letter. Keep the new backup password separately in a password manager. Anyone with both can sign updates.
+
+```powershell
+.\scripts\Backup-ReleaseKey.ps1 -Destination 'E:\repovault-release.p12'
+```
+
+To restore on a fresh Windows account, use the following with that backup and password. The directory creation fails if a signing directory already exists. Resolve any existing installation before restoring.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $dir = Join-Path $env:LOCALAPPDATA 'RepoVault\Signing'
+    New-Item -ItemType Directory -Path $dir | Out-Null
+    Copy-Item -LiteralPath 'E:\repovault-release.p12' -Destination $dir
+    Read-Host 'Backup password' -AsSecureString | ConvertFrom-SecureString |
+        Set-Content -LiteralPath "$dir\password.dpapi" -Encoding ASCII
+}
+```
+
+Rebuild and check the fingerprint as above. Keep the original backup. A new key cannot update installations signed with the original certificate.
 
 ### Local Android 15 emulator
 

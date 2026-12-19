@@ -30,3 +30,7 @@ Tested on 19 December 2026 using the Android 15 / API 35 Google APIs x86_64 imag
 - Fourteen JVM tests passed with live Git enabled. Windows skipped one symlink test due to local privileges. A separate Android runtime check invoked the packaged path and deletion functions against a real symlink. Link resolution and containment blocked the escape, and deletion preserved the external target.
 - The final install used the ordinary debug APK. The APK signature verified, the installed file matched the local SHA-256 digest, and the packaged network configuration contained no QA certificate or domain override.
 - The test server was stopped, the share receiver was uninstalled, and the temporary TLS key and resource overlay were removed. No physical handset or other Android API level was tested.
+
+## Signed release update
+
+On a separate Android 15 emulator, installed the signed, minified 1.0 APK (version code 1), chose app storage, cloned `octocat/Hello-World` over HTTPS and read its README. Built a temporary version code 2 with the same signer and installed it with `adb install -r`. Both APKs passed signature and alignment checks. Android retained the first install time, storage choice and clone. The README still opened with the expected text after the update. The test version override was local to the test build.

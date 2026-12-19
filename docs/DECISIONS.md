@@ -4,6 +4,7 @@
 - Compile against stable Android 37.2 and target API 37 because the platform has minor SDK releases while the manifest target is a major API level.
 - Use JDK 21 with Java 17 bytecode, Gradle 9.9.4, AGP 9.5.3 and Kotlin 2.5.0 for a reproducible Windows build.
 - Keep the downloaded SDK and JDK in ignored local directories so a checkout stays portable.
+- Use a dedicated PKCS12 release key outside the workspace, protect its password with Windows DPAPI and pin the public signer fingerprint in Gradle. A portable encrypted export preserves the same Android update identity if the Windows profile is lost.
 - Use primary shared storage for the directory picker because FileProvider's external path maps to the primary volume.
 - Use the system external root plus RepoVault rather than hardcoding the Android user ID so secondary profiles use their own storage.
 - Remember successful clone paths even when they were originally in the default folder so changing the default keeps those clones discoverable.

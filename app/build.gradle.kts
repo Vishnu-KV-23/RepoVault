@@ -6,11 +6,19 @@ import com.android.build.api.instrumentation.InstrumentationScope
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
+import java.security.KeyStore
+import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.android)
     alias(libs.plugins.compose)
 }
+
+// Only the public certificate fingerprint belongs in source control.
+val releaseCertificate = "66639898fd23df0fffc17028065fbb6116b333f75dbe7a08856b8561c4f7d26c"
+val signingDirectory = providers.environmentVariable("LOCALAPPDATA").orNull
+    ?.let { file(it).resolve("RepoVault/Signing") }
+
 android {
     namespace = "dev.repovault"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -27,8 +35,49 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    val releaseIdentity = signingDirectory?.takeIf { it.exists() }?.let { directory ->
+        val keystore = directory.resolve("repovault-release.p12")
+        val encryptedPassword = directory.resolve("password.dpapi")
+        check(keystore.isFile && encryptedPassword.isFile) {
+            "Incomplete RepoVault signing setup. Restore the original keystore and password."
+        }
+        // Read DPAPI output through a private pipe. No secret in command arguments or Gradle properties.
+        val process = providers.exec {
+            isIgnoreExitValue = true
+            val windows = System.getenv("SystemRoot")
+            commandLine("$windows/System32/WindowsPowerShell/v1.0/powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                """
+                ${'$'}env:PSModulePath = ${'$'}PSHOME + '\Modules'
+                ${'$'}ErrorActionPreference = 'Stop'
+                ${'$'}file = Join-Path ${'$'}env:LOCALAPPDATA 'RepoVault\Signing\password.dpapi'
+                ${'$'}secret = Get-Content -LiteralPath ${'$'}file | ConvertTo-SecureString
+                [Console]::Write([System.Net.NetworkCredential]::new('', ${'$'}secret).Password)
+                """.trimIndent().lines().joinToString("; "))
+        }
+        check(process.result.get().exitValue == 0) {
+            "Unable to unlock the RepoVault signing key. Use the original Windows account or restore the backup."
+        }
+        val password = process.standardOutput.asText.get()
+        val alias = "repovault-release"
+        val store = KeyStore.getInstance("PKCS12")
+        keystore.inputStream().use { store.load(it, password.toCharArray()) }
+        check(store.isKeyEntry(alias)) { "RepoVault signing key is missing." }
+        val fingerprint = MessageDigest.getInstance("SHA-256")
+            .digest(store.getCertificate(alias).encoded).joinToString("") { "%02x".format(it) }
+        check(fingerprint == releaseCertificate) {
+            "Unexpected RepoVault signing certificate. Restore the original release key."
+        }
+        signingConfigs.create("release") {
+            storeFile = keystore
+            storeType = "PKCS12"
+            storePassword = password
+            keyAlias = alias
+            keyPassword = password
+        }
+    }
     buildTypes {
         release {
+            signingConfig = releaseIdentity
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
