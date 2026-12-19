@@ -35,6 +35,12 @@ data class Fold(val title: String, val start: Int, val end: Int)
 data class Article(val yaml: String?, val parsed: MdState, val pictures: Map<String, Illustration>,
                    val centers: List<IntRange>, val folds: List<Fold>, val headings: Map<String, Int>)
 
+fun Article.containingFolds(index: Int): List<Int> {
+    val nodeIndex = index - if (yaml == null) 0 else 1
+    val pos = (parsed as? MdState.Success)?.node?.children?.getOrNull(nodeIndex)?.startOffset ?: return emptyList()
+    return folds.filter { pos > it.start && pos < it.end }.map { it.start }
+}
+
 private fun slug(value: String) = value.lowercase().trim().replace(Regex("""[^\p{L}\p{N}_ -]"""), "").replace(' ', '-')
 
 fun article(source: String): Article {
@@ -118,10 +124,16 @@ private class RepoImages(val root: File, val doc: File, val pictures: Map<String
     override fun placeholderConfig(link: String, density: Density, containerSize: Size, imageWidth: ImageWidth,
                                    imageSize: Size, imageSizeChanged: ((String, Size) -> Unit)?): PlaceholderConfig {
         val normal = Coil3ImageTransformerImpl.placeholderConfig(link, density, containerSize, imageWidth, imageSize, imageSizeChanged)
-        val w = pictures[link]?.width ?: return normal
-        val width = minOf(w.toFloat(), containerSize.width / density.density)
-        if (normal.size.width <= 0) return normal
-        return PlaceholderConfig(Size(width, width * normal.size.height / normal.size.width))
+        val size = normal.size
+        if (size.width <= 0f || size.height <= 0f) return normal
+        val src = pictures[link]?.src ?: link
+        val requested = pictures[link]?.width?.toFloat()
+            ?: if (src.startsWith("https://img.shields.io/", ignoreCase = true)) {
+                // Coil rasterizes SVGs at the decode limit. Restore badge proportions at inline height.
+                size.width * 22f / size.height
+            } else return normal
+        val width = minOf(requested, containerSize.width / density.density)
+        return PlaceholderConfig(Size(width, width * size.height / size.width))
     }
 }
 
@@ -137,7 +149,7 @@ fun MarkdownView(reader: ReaderModel, doc: Document, anchor: String?, follow: (L
     fun jump(target: String) {
         val index = article.headings[target.lowercase()] ?: article.headings[slug(target)]
         if (index != null) {
-            expanded = article.folds.map { it.start }
+            expanded = expanded.union(article.containingFolds(index)).toList()
             scope.launch { list.scrollToItem(index) }
         } else problem()
     }

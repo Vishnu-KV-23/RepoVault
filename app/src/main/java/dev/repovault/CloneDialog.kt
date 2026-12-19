@@ -105,6 +105,7 @@ fun CloneControls(vm: VaultModel, storage: Storage, open: (File) -> Unit) {
                     IconButton({
                         draft.url = ctx.getSystemService(ClipboardManager::class.java).primaryClip
                             ?.getItemAt(0)?.text?.toString().orEmpty()
+                        error = null
                     }) { Icon(Icons.Rounded.ContentPaste, "Paste URL") }
                 })
             Text(if (prefs.always) storage.folder.path else "Choose a destination after tapping Clone", style = MaterialTheme.typography.bodySmall)

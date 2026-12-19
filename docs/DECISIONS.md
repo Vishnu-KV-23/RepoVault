@@ -12,6 +12,8 @@
 - Show the latest discovered modification time across a repo after the background size pass because edits do not always update the top-level directory timestamp.
 - Allow one active clone because the foreground progress panel and notification each represent one cancellable transfer.
 - Use JGit 5.13.5 with SLF4J NOP 1.7.36 to match JGit's binding generation and avoid logging repository data.
+- Redirect only WindowCursor.close's call to InflaterCache.release in Android builds because Android closes the supplied inflater before JGit can reset it during large-blob checkout. Retest a file larger than 50 MiB when changing JGit.
+- Limit automatic Shields.io badge sizing to 22 dp high unless an HTML width is supplied because SVG rasterization at the decode limit made badges span the screen.
 - Negotiate Git smart HTTPS v0 with JGit packet I/O and platform TLS because JGit 5.13 lacks a client depth setter. JGit checks and imports the pack, writes refs and performs the checkout.
 - Request all advertised heads and tags by default and only the selected branch for explicit-branch or depth-one clones to keep targeted downloads small.
 - Send credentials only to the selected HTTPS authority and refuse cross-host redirects to avoid forwarding a token to a different server.

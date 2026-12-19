@@ -30,6 +30,18 @@ $sdkmanager = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
 
 On macOS or Linux, set JAVA_HOME and ANDROID_HOME, install the same SDK packages and run `./gradlew assembleDebug lint test`. The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. Enable USB debugging and authorize the workstation on the phone for ADB installation. Use `assembleRelease` to produce an unsigned, minimized APK that needs your release signing key before distribution.
 
+### Local Android 15 emulator
+
+This workspace has a project-local Google APIs x86_64 AVD named `RepoVaultQA`. Its SDK, system image and device data stay under the ignored `.tools` directory. To start it from PowerShell when it is stopped, run the following from the project root.
+
+```powershell
+$env:ANDROID_HOME = "$PWD\.tools\sdk"
+$env:ANDROID_AVD_HOME = "$PWD\.tools\avd"
+& "$env:ANDROID_HOME\emulator\emulator.exe" -avd RepoVaultQA -port 5562 -no-snapshot -gpu software
+```
+
+With the emulator running, use `adb -s emulator-5562` to target it explicitly. The [emulator QA report](docs/EMULATOR-QA.md) records the tested scenarios and limitations.
+
 ### Tests
 
 Unit tests cover URL handling, classification, the NUL-byte sniff boundary, containment and traversal, Markdown links and parsing, repo scanning, launcher inheritance and large text. The symlink test requires permission to create a filesystem link. The network test is opt-in and clones the public [Hello-World repository](https://github.com/octocat/Hello-World) twice into temporary directories to check both full history and depth one.

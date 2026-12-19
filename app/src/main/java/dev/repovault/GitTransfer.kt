@@ -11,6 +11,11 @@ import org.eclipse.jgit.lib.*
 import org.eclipse.jgit.transport.PacketLineIn
 import org.eclipse.jgit.transport.PacketLineOut
 
+// See AndroidPackCursor in app/build.gradle.kts. end() is idempotent on Android.
+object PackInflaters {
+    @JvmStatic fun release(inflater: java.util.zip.Inflater?) { inflater?.end() }
+}
+
 data class Remote(val url: String, val host: String, val name: String)
 
 fun parseRemote(input: String): Remote {

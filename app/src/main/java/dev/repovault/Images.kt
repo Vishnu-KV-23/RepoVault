@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -110,7 +111,7 @@ fun ImageView(doc: Document) {
     val request = remember(model) { imageRequest(ctx, model) }
     val painter = rememberAsyncImagePainter(request)
     val state by painter.state.collectAsState()
-    Box(Modifier.fillMaxSize().background(Color.Black).onSizeChanged { bounds = it }
+    Box(Modifier.fillMaxSize().clipToBounds().background(Color.Black).onSizeChanged { bounds = it }
         .pointerInput(Unit) { detectTapGestures(onDoubleTap = { zoom(if (scale > 1f) 1f / scale else 2.5f, Offset.Zero, it) }) }
         .pointerInput(Unit) { detectTransformGestures { center, pan, z, _ -> zoom(z, pan, center) } },
         contentAlignment = Alignment.Center) {

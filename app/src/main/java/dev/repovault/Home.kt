@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -40,6 +42,7 @@ fun Home(vm: VaultModel, storage: Storage, grant: () -> Unit, open: (File) -> Un
     }, fab = {
         if (vm.deps.clones.state.collectAsStateWithLifecycle().value.progress == null)
             ExtendedFloatingActionButton(onClick = { vm.cloneDialog = true },
+                modifier = Modifier.semantics { contentDescription = "Clone repository" },
                 icon = { Icon(Icons.Rounded.Add, null) }, text = { Text("Clone") })
     }) {
         Limited(storage, grant)

@@ -118,6 +118,36 @@ class VaultTest {
         assertTrue(types.any { "CODE_FENCE" in it })
     }
 
+    @Test fun cloneFailureExplainsDiskAndNetworkErrorsWithoutExposingDetails() {
+        val full = java.nio.file.FileSystemException("private-path", null, "ENOSPC")
+        assertEquals("Storage is full. Free space and retry.", cloneFailure(java.io.IOException(full)))
+        assertEquals("Cannot reach server. Check your connection.",
+            cloneFailure(java.io.IOException(java.net.UnknownHostException("private-host"))))
+        assertEquals("Folder permission missing. Check Settings.",
+            cloneFailure(java.nio.file.AccessDeniedException("private-path")))
+    }
+
+    @Test fun anchorOnlyOpensEnclosingDetails() {
+        val doc = article("""
+            ---
+            label: test
+            ---
+            <details><summary>First</summary>
+
+            ## Inside
+
+            </details>
+
+            <details><summary>Other</summary>
+            unrelated
+            </details>
+
+            ## Outside
+        """.trimIndent())
+        assertEquals(listOf(doc.folds.first().start), doc.containingFolds(doc.headings.getValue("inside")))
+        assertTrue(doc.containingFolds(doc.headings.getValue("outside")).isEmpty())
+    }
+
     @Test fun largeSingleLinesStayBounded() {
         val data = "x".repeat(2 * 1024 * 1024)
         val text = TextPreview(data + "\nend")

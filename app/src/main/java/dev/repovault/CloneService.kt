@@ -17,6 +17,22 @@ data class CloneState(val progress: Transfer? = null, val error: String? = null,
 private val pending = stringPreferencesKey("pending")
 private val marker = stringPreferencesKey("marker")
 
+internal fun cloneFailure(error: Exception): String {
+    val causes = generateSequence<Throwable>(error) { it.cause }.toList()
+    val messages = causes.joinToString { it.message.orEmpty() }
+    return when {
+        error is CloneProblem -> error.reason
+        "ENOSPC" in messages || "No space" in messages -> "Storage is full. Free space and retry."
+        error is java.nio.file.FileAlreadyExistsException -> "Destination already exists"
+        error is SecurityException || error is java.nio.file.AccessDeniedException || "EACCES" in messages ->
+            "Folder permission missing. Check Settings."
+        causes.any { it is UnknownHostException || it is SocketException || it is SocketTimeoutException } ->
+            "Cannot reach server. Check your connection."
+        error is java.security.GeneralSecurityException -> "Saved token unavailable. Remove it in Settings and retry."
+        else -> "Clone failed. Check network, disk space and unsupported or conflicting filenames."
+    }
+}
+
 class Clones(private val deps: AppContainer) {
     val state = MutableStateFlow(CloneState())
     @Volatile var request: CloneRequest? = null
@@ -59,9 +75,9 @@ class Clones(private val deps: AppContainer) {
         try {
             require(inside(req.folder, target).parentFile == req.folder.canonicalFile)
             if (target.exists() || target.isLink()) throw CloneProblem("Destination already exists")
-            if (!req.folder.mkdirs() && !req.folder.isDirectory) throw CloneProblem("Folder unavailable. Check storage permission.")
+            if (!req.folder.isDirectory) Files.createDirectories(req.folder.toPath())
             val token = req.secret.ifEmpty { deps.token(req.remote.host).orEmpty() }
-            if (!temp.mkdir()) throw CloneProblem("Cannot create temporary folder. Check space, permissions and folder name.")
+            Files.createDirectory(temp.toPath())
             created = true
             File(temp, id).createNewFile()
             deps.store.edit { it[pending] = temp.path; it[marker] = id }
@@ -86,17 +102,7 @@ class Clones(private val deps: AppContainer) {
                 if (req.remember && req.secret.isNotBlank()) deps.saveToken(req.remote.host, req.secret)
             }.onFailure { deps.notices.emit("Clone complete, but could not save preferences") }
         } catch (e: Exception) {
-            if (!cancelled) {
-                val messages = generateSequence<Throwable>(e) { it.cause }.map { it.message.orEmpty() }.joinToString()
-                outcome = CloneState(error = when {
-                    e is CloneProblem -> e.reason
-                    "ENOSPC" in messages || "No space" in messages -> "Storage is full. Free space and retry."
-                    e is SecurityException || "EACCES" in messages -> "Folder permission missing. Check Settings."
-                    e is UnknownHostException || e is SocketException || e is SocketTimeoutException -> "Cannot reach server. Check your connection."
-                    e is java.security.GeneralSecurityException -> "Saved token unavailable. Remove it in Settings and retry."
-                    else -> "Clone failed. Check network, disk space and unsupported or conflicting filenames."
-                })
-            }
+            if (!cancelled) outcome = CloneState(error = cloneFailure(e))
         } finally {
             if (created) runCatching { removeTree(temp) }.onFailure { deps.notices.emit("Temporary folder cleanup failed") }
             transfer = null
