@@ -37,5 +37,7 @@ dependencies {
     implementation(libs.browser)
     implementation(libs.core)
     implementation(libs.coroutines)
+    implementation(libs.jgit)
+    implementation(libs.nop)
     testImplementation(libs.junit)
 }

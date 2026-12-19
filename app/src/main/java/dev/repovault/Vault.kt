@@ -1,6 +1,7 @@
 package dev.repovault
 
 import android.app.Application
+import androidx.compose.runtime.*
 import android.content.Context
 import android.os.Environment
 import android.security.keystore.KeyGenParameterSpec
@@ -53,6 +54,7 @@ object Keys {
 class AppContainer(val app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val store = app.preferences
+    val clones = Clones(this)
     val notices = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val settings = store.data.catch {
         if (it !is IOException) throw it
@@ -105,6 +107,8 @@ data class Storage(val shared: Boolean, val base: File, val folder: File)
 
 class VaultModel(val deps: AppContainer) : ViewModel() {
     private val access = MutableStateFlow(Environment.isExternalStorageManager())
+    var draft = Draft()
+    var cloneDialog by mutableStateOf(false)
     val settings = deps.settings
     val storage = combine(access, settings.filterNotNull()) { shared, prefs ->
         val base = if (shared) Environment.getExternalStorageDirectory()

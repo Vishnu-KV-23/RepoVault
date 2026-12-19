@@ -37,8 +37,13 @@ fun Home(vm: VaultModel, storage: Storage, grant: () -> Unit, settings: () -> Un
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     Page("RepoVault", actions = {
         IconButton(settings) { Icon(Icons.Rounded.Settings, "Settings") }
+    }, fab = {
+        if (vm.deps.clones.state.collectAsStateWithLifecycle().value.progress == null)
+            ExtendedFloatingActionButton(onClick = { vm.cloneDialog = true },
+                icon = { Icon(Icons.Rounded.Add, null) }, text = { Text("Clone") })
     }) {
         Limited(storage, grant)
+        CloneControls(vm, storage) { vm.message("Opened ${it.name}") }
         PullToRefreshBox(library.busy, vm.repos::refresh, Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 104.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
