@@ -55,7 +55,7 @@ object Keys {
 class AppContainer(val app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val store = app.preferences
-    val clones = Clones(this)
+    val clones by lazy { Clones(this) }
     val notices = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val settings = store.data.catch {
         if (it !is IOException) throw it
@@ -111,6 +111,7 @@ class VaultModel(val deps: AppContainer) : ViewModel() {
     var draft = Draft()
     var cloneDialog by mutableStateOf(false)
     val settings = deps.settings
+    init { deps.clones }
     val storage = combine(access, settings.filterNotNull()) { shared, prefs ->
         val base = if (shared) Environment.getExternalStorageDirectory()
             else deps.app.getExternalFilesDir("repos") ?: File(deps.app.filesDir, "repos")

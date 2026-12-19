@@ -6,6 +6,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -80,7 +81,7 @@ fun Browser(root: File, initial: File, hidden: Boolean, leave: () -> Unit, open:
                     items(listing.entries.orEmpty(), key = { it.file.path }) { entry ->
                         val file = entry.file
                         val icon = if (entry.directory) Icons.Rounded.Folder else when (extensionKind(file)) {
-                            FileKind.Markdown -> Icons.Rounded.Article
+                            FileKind.Markdown -> Icons.AutoMirrored.Rounded.Article
                             FileKind.Pdf -> Icons.Rounded.PictureAsPdf
                             FileKind.Image -> Icons.Rounded.Image
                             else -> Icons.Rounded.Code

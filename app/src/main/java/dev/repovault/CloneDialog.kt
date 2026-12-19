@@ -14,7 +14,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.io.File
@@ -24,7 +25,7 @@ class Draft {
     var url by mutableStateOf("")
     var branch by mutableStateOf("")
     var user by mutableStateOf("")
-    var token by mutableStateOf("")
+    val token = TextFieldState()
     var remember by mutableStateOf(false)
     var shallow by mutableStateOf(false)
 }
@@ -85,8 +86,8 @@ fun CloneControls(vm: VaultModel, storage: Storage, open: (File) -> Unit) {
             if (Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             shown = false
             error = null
-            clones.start(CloneRequest(remote, dir, name, draft.branch.trim(), draft.shallow, draft.user.trim(), draft.token, draft.remember))
-            draft.token = ""
+            clones.start(CloneRequest(remote, dir, name, draft.branch.trim(), draft.shallow, draft.user.trim(), draft.token.text.toString(), draft.remember))
+            draft.token.clearText()
         }
     }
     LaunchedEffect(vm.cloneDialog) { if (vm.cloneDialog) { shown = true; vm.cloneDialog = false } }
@@ -113,8 +114,7 @@ fun CloneControls(vm: VaultModel, storage: Storage, open: (File) -> Unit) {
                 OutlinedTextField(draft.branch, { draft.branch = it }, singleLine = true, label = { Text("Branch (remote HEAD)") })
                 Toggle("Shallow clone (depth 1)", draft.shallow) { draft.shallow = it }
                 OutlinedTextField(draft.user, { draft.user = it }, singleLine = true, label = { Text("Username (optional)") })
-                OutlinedTextField(draft.token, { draft.token = it }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(), label = { Text("Token or password") })
+                OutlinedSecureTextField(state = draft.token, label = { Text("Token or password") })
                 Toggle("Remember for this host", draft.remember) { draft.remember = it }
             }
         }

@@ -1,0 +1,34 @@
+# RepoVault decisions
+
+- Use the existing repository and its current branch to retain the two original planning notes and initial history.
+- Compile against stable Android 37.2 and target API 37 because the platform has minor SDK releases while the manifest target is a major API level.
+- Use JDK 21 with Java 17 bytecode, Gradle 9.9.4, AGP 9.5.3 and Kotlin 2.5.0 for a reproducible Windows build.
+- Keep the downloaded SDK and JDK in ignored local directories so a checkout stays portable.
+- Use primary shared storage for the directory picker because FileProvider's external path maps to the primary volume.
+- Use the system external root plus RepoVault rather than hardcoding the Android user ID so secondary profiles use their own storage.
+- Remember successful clone paths even when they were originally in the default folder so changing the default keeps those clones discoverable.
+- Hide dotfiles and skip symlinks in the browser to keep directory traversal predictable and avoid following links outside a clone.
+- Read bounded Git metadata directly so scanning existing repositories never executes Git commands or processes config includes.
+- Show the latest discovered modification time across a repo after the background size pass because edits do not always update the top-level directory timestamp.
+- Allow one active clone because the foreground progress panel and notification each represent one cancellable transfer.
+- Use JGit 5.13.5 with SLF4J NOP 1.7.36 to match JGit's binding generation and avoid logging repository data.
+- Negotiate Git smart HTTPS v0 with JGit packet I/O and platform TLS because JGit 5.13 lacks a client depth setter. JGit checks and imports the pack, writes refs and performs the checkout.
+- Request all advertised heads and tags by default and only the selected branch for explicit-branch or depth-one clones to keep targeted downloads small.
+- Send credentials only to the selected HTTPS authority and refuse cross-host redirects to avoid forwarding a token to a different server.
+- Use Keystore AES-GCM with a fresh provider-generated IV and the authority as associated data so saved secrets are bound to the intended host and port.
+- Keep pending clone credentials in process memory because service restart intents and saved-instance bundles must not contain secrets.
+- Mark pending folders with a random identifier in Preferences DataStore and on disk so recovery only removes this app's interrupted transfers.
+- Keep normal TLS checks enabled on HttpsURLConnection. Lint flags an unused trust manager in JGit's separate HTTP transport, which this app never selects.
+- Exclude optional desktop JMX references from R8 missing-class diagnostics because Android has no JMX and RepoVault does not enable Git metrics or desktop GC.
+- Scope the Instantiatable lint exception to MainActivity because lint 9.5.3 misreads the AndroidX activity chain, verified with javap and a test for the actual superclass and public constructor.
+- Use the [mikepenz renderer](https://github.com/mikepenz/multiplatform-markdown-renderer) with its Material 3, Coil 3 and code modules because version 0.46.0 provides GFM, scrollable tables, checkbox rendering, a pluggable image transformer and Highlights integration.
+- Use the parsed tree in a lazy list for heading navigation and foldable content, and keep the parse result in the reader ViewModel across rotation.
+- Support a small HTML subset in Markdown without a WebView so scripts and arbitrary embedded HTML cannot run.
+- Resolve local Markdown paths against the document directory and allow only HTTPS network images so remote content cannot request local content URIs.
+- Keep code fences as source for Mermaid, math and unknown languages because RepoVault has no external diagram or math execution engine.
+- Limit the raw preview to 2 MiB, Markdown parsing to 524,288 characters and source highlighting to 128 KiB to bound CPU and memory use. Sharing always sends the full file.
+- Display exceptionally long lines in roughly 1,024-character continuation rows to stay within Compose layout limits while preserving logical line numbers.
+- Use Coil with bounded decode sizes and a dedicated largest-frame ICO decoder because Android icon decoding varies by device.
+- Use a mutex around PdfRenderer, a cache of roughly one fifth of the memory class (8–64 MiB) and a per-page pixel budget to leave room for adjacent pages.
+- Use a near-black surface palette and mint accent with warm syntax colors to distinguish controls from code and prose.
+- Disable backup and data transfer for private state because Keystore keys are device-bound and app-only clones may be sensitive.

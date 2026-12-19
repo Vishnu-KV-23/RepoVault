@@ -28,6 +28,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 private const val LIMIT = 2 * 1024 * 1024
+private const val RENDER_LIMIT = 512 * 1024
+private const val LINE_CHUNK = 1024
 fun mime(file: File, kind: FileKind): String = when (file.extension.lowercase()) {
     "md", "markdown", "mdx" -> "text/markdown"
     "svg" -> "image/svg+xml"
@@ -37,15 +39,27 @@ fun mime(file: File, kind: FileKind): String = when (file.extension.lowercase())
 }
 
 class TextPreview(val content: String) {
-    private val offsets: IntArray
-    val count get() = offsets.size - 1
+    private val offsets = IntArray(content.count { it == '\n' } + content.length / (LINE_CHUNK - 1) + 2)
+    private val continuations = java.util.BitSet()
+    val count: Int
     init {
-        offsets = IntArray(content.count { it == '\n' } + 2)
         var row = 1
-        content.forEachIndexed { index, c -> if (c == '\n') offsets[row++] = index + 1 }
-        offsets[row] = content.length + 1
+        var start = 0
+        content.forEachIndexed { index, c ->
+            if (c == '\n') {
+                start = index + 1
+                offsets[row++] = start
+            } else if (index - start >= LINE_CHUNK && !c.isLowSurrogate()) {
+                start = index
+                continuations.set(row)
+                offsets[row++] = start
+            }
+        }
+        offsets[row] = content.length
+        count = row
     }
-    fun line(i: Int) = content.substring(offsets[i], offsets[i + 1] - 1).removeSuffix("\r")
+    fun label(i: Int) = if (continuations[i]) "↳" else (i + 1 - continuations.get(0, i).cardinality()).toString()
+    fun line(i: Int) = content.substring(offsets[i], offsets[i + 1]).removeSuffix("\n").removeSuffix("\r")
 }
 
 data class Document(val file: File, val kind: FileKind, val length: Long, val type: String, val text: TextPreview?)
@@ -77,7 +91,13 @@ class ReaderModel(val root: File, private val path: File) : ViewModel() {
                 ViewState(Document(file, kind, length, mime(file, kind), text))
             }.getOrElse { ViewState(error = true) }
             state.value.doc?.takeIf { it.kind == FileKind.Markdown }?.let {
-                article.value = withContext(Dispatchers.Default) { article(it.text!!.content) }
+                article.value = withContext(Dispatchers.Default) {
+                    val source = it.text!!.content.take(RENDER_LIMIT)
+                    runCatching { article(source) }.getOrElse { failure ->
+                        Article(null, com.mikepenz.markdown.model.State.Error(failure),
+                            emptyMap(), emptyList(), emptyList(), emptyMap())
+                    }
+                }
             }
         }
     }
@@ -103,9 +123,11 @@ fun Viewer(root: File, file: File, anchor: String?, defaultWrap: Boolean, back: 
             })
     }) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (doc?.text != null && doc.length > LIMIT) {
+            val clippedMarkdown = doc?.kind == FileKind.Markdown && !raw && doc.text!!.content.length > RENDER_LIMIT
+            if (doc?.text != null && (doc.length > LIMIT || clippedMarkdown)) {
                 Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-                    Text("Large file • Showing the first 2 MiB", Modifier.padding(12.dp))
+                    Text(if (clippedMarkdown) "Large Markdown preview • Select Raw for more"
+                        else "Large file • Showing the first 2 MiB", Modifier.padding(12.dp))
                 }
             }
             when {
@@ -156,7 +178,7 @@ private fun SourceView(doc: Document, wrap: Boolean) {
             items(text.count) { index ->
                 Row {
                     androidx.compose.foundation.text.selection.DisableSelection {
-                        Text((index + 1).toString().padStart(text.count.toString().length), style = style,
+                        Text(text.label(index).padStart(text.count.toString().length), style = style,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 16.dp))
                     }
                     val line = remember(index, text) { highlighted(text.line(index), colored) }

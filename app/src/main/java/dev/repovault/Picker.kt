@@ -67,8 +67,8 @@ fun Picker(storage: Storage, dismiss: () -> Unit, select: (File) -> Unit) {
             if (folders?.isEmpty() == true && error == null) Text("No subfolders")
             LazyColumn(Modifier.heightIn(max = 320.dp)) {
                 items(folders.orEmpty(), key = { it.path }) {
-                    ListItem(headlineContent = { Text(it.name) }, leadingContent = { Icon(Icons.Rounded.Folder, null) },
-                        modifier = Modifier.clickable { path = it.path })
+                    ListItem(leadingContent = { Icon(Icons.Rounded.Folder, null) },
+                        modifier = Modifier.clickable { path = it.path }) { Text(it.name) }
                 }
             }
         }

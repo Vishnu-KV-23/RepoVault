@@ -5,7 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings as SystemSettings
-import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,10 +44,11 @@ private val palette = darkColorScheme(
     outline = Color(0xFF758985), outlineVariant = Color(0xFF344645)
 )
 
-class MainActivity : ComponentActivity() {
+class MainActivity : androidx.activity.ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val darkBars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(darkBars, darkBars)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
@@ -169,9 +170,9 @@ private fun PreferencesPage(vm: VaultModel, p: Settings, storage: Storage, grant
         Limited(storage, grant)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Card(Modifier.fillMaxWidth()) {
-                ListItem(headlineContent = { Text("Default folder") }, supportingContent = { Text(storage.folder.path) },
+                ListItem(supportingContent = { Text(storage.folder.path) },
                     leadingContent = { Icon(Icons.Rounded.Folder, null, tint = palette.primary) },
-                    modifier = Modifier.clickable(enabled = storage.shared) { picking = true })
+                    modifier = Modifier.clickable(enabled = storage.shared) { picking = true }) { Text("Default folder") }
                 Toggle("Always clone to default folder", p.always) { value -> vm.deps.edit { it[Keys.always] = value } }
                 Toggle("Show hidden files", p.hidden) { value -> vm.deps.edit { it[Keys.hidden] = value } }
                 Toggle("Wrap long lines by default", p.wrap) { value -> vm.deps.edit { it[Keys.wrap] = value } }
@@ -179,9 +180,9 @@ private fun PreferencesPage(vm: VaultModel, p: Settings, storage: Storage, grant
             Text("Saved tokens", color = palette.primary, style = MaterialTheme.typography.titleMedium)
             if (p.hosts.isEmpty()) Text("No tokens saved on this device.")
             p.hosts.forEach { host ->
-                ListItem(headlineContent = { Text(host) }, trailingContent = {
+                ListItem(trailingContent = {
                     IconButton({ vm.deps.edit { it.remove(Keys.token(host)) } }) { Icon(Icons.Rounded.Delete, "Forget token for $host") }
-                })
+                }) { Text(host) }
             }
         }
     }

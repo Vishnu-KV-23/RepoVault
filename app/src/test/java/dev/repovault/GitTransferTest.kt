@@ -13,7 +13,7 @@ class GitTransferTest {
         val remote = parseRemote("https://github.com/octocat/Hello-World.git")
         for (shallow in listOf(true, false)) {
             val dir = temp.newFolder()
-            val req = CloneRequest(remote, dir.parentFile, dir.name, "", shallow, "", "", false)
+            val req = CloneRequest(remote, dir.parentFile!!, dir.name, "", shallow, "", "", false)
             var bytes = 0L
             GitTransfer(req, "", { false }) { bytes = it.bytes }.cloneInto(dir)
             Assert.assertTrue(bytes > 0)

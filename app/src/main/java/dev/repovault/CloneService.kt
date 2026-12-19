@@ -31,7 +31,8 @@ class Clones(private val deps: AppContainer) {
         runCatching {
             if (temp.name.startsWith('.') && temp.name.endsWith(".cloning") && !temp.isLink() &&
                 File(temp, id).isFile) removeTree(temp)
-        }
+            deps.store.edit { it.remove(pending); it.remove(marker) }
+        }.onFailure { deps.notices.emit("Could not clear an interrupted clone") }
     }
 
     fun start(value: CloneRequest) {
@@ -71,7 +72,8 @@ class Clones(private val deps: AppContainer) {
             transfer = worker
             worker.cloneInto(temp)
             if (cancelled) throw CancellationException()
-            Files.move(temp.toPath(), target.toPath())
+            if (target.exists() || target.isLink()) throw CloneProblem("Destination already exists")
+            Files.move(temp.toPath(), target.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
             created = false
             File(target, id).delete()
             outcome = CloneState(result = target)
@@ -139,7 +141,9 @@ class CloneService : Service() {
         deps.scope.launch {
             try {
                 clones.execute(req) { p ->
-                    if (manager.areNotificationsEnabled()) runCatching { manager.notify(17, notification(p)) }
+                    if (manager.areNotificationsEnabled()) {
+                        try { manager.notify(17, notification(p)) } catch (_: SecurityException) { /* Permission revoked */ }
+                    }
                 }
             } finally {
                 withContext(Dispatchers.Main) {

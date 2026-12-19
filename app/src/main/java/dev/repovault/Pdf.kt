@@ -80,6 +80,7 @@ fun PdfView(reader: ReaderModel) {
     val pages = pdf.count.collectAsState().value ?: return Loading()
     if (pages == 0) return Notice("Cannot open PDF", "The document may be encrypted, empty or damaged.")
     val list = rememberLazyListState()
+    val pageNumber by remember { derivedStateOf { list.firstVisibleItemIndex + 1 } }
     var scale by rememberSaveable { mutableFloatStateOf(1f) }
     var x by remember { mutableFloatStateOf(0f) }
     BoxWithConstraints(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black)) {
@@ -124,7 +125,7 @@ fun PdfView(reader: ReaderModel) {
             }
         }
         Surface(Modifier.align(Alignment.BottomCenter).padding(18.dp), shape = MaterialTheme.shapes.large, tonalElevation = 8.dp) {
-            Text("${list.firstVisibleItemIndex + 1} / $pages", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            Text("$pageNumber / $pages", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
     }
 }
