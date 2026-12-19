@@ -1,0 +1,29 @@
+[versions]
+kotlin = "2.5.0"
+coil = "3.7.0"
+markdown = "0.46.0"
+[plugins]
+android = { id = "com.android.application", version = "9.5.3" }
+compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+[libraries]
+bom = { module = "androidx.compose:compose-bom", version = "2026.12.00" }
+material = { module = "androidx.compose.material3:material3" }
+icons = { module = "androidx.compose.material:material-icons-extended", version = "1.7.8" }
+activity = { module = "androidx.activity:activity-compose", version = "1.13.1" }
+navigation = { module = "androidx.navigation:navigation-compose", version = "2.10.2" }
+lifecycle = { module = "androidx.lifecycle:lifecycle-runtime-compose", version = "2.11.1" }
+preferences = { module = "androidx.datastore:datastore-preferences", version = "1.3.0" }
+browser = { module = "androidx.browser:browser", version = "1.10.0" }
+core = { module = "androidx.core:core-ktx", version = "1.20.0" }
+coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version = "1.11.0" }
+jgit = { module = "org.eclipse.jgit:org.eclipse.jgit", version = "5.13.5.202508271544-r" }
+nop = { module = "org.slf4j:slf4j-nop", version = "1.7.36" }
+coil = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+gif = { module = "io.coil-kt.coil3:coil-gif", version.ref = "coil" }
+svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coil" }
+network = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+markdown = { module = "com.mikepenz:multiplatform-markdown-renderer-m3", version.ref = "markdown" }
+images = { module = "com.mikepenz:multiplatform-markdown-renderer-coil3", version.ref = "markdown" }
+code = { module = "com.mikepenz:multiplatform-markdown-renderer-code", version.ref = "markdown" }
+highlights = { module = "dev.snipme:highlights", version = "1.2.0" }
+junit = { module = "junit:junit", version = "4.13.2" }

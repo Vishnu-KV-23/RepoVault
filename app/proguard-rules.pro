@@ -1,0 +1,5 @@
+-keep class org.eclipse.jgit.** { *; }
+-keep class org.slf4j.** { *; }
+-dontwarn java.awt.**
+-dontwarn javax.naming.**
+-dontwarn org.ietf.jgss.**
